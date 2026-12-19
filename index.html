@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scanner Absensi QR</title>
+<style>
+*{box-sizing:border-box}body{font-family:'Segoe UI',system-ui,Arial,sans-serif;margin:0;min-height:100vh;color:#fff7ed;background:#0a4d48;padding:22px 16px 40px}
+.wrap{max-width:560px;margin:auto;position:relative;z-index:2}
+.hero{text-align:center;color:#fff;padding:18px 10px 8px}
+.badge{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);backdrop-filter:blur(6px);padding:6px 14px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:2px}
+h1{font-size:38px;margin:12px 0 4px;font-weight:900;letter-spacing:.5px;text-shadow:0 3px 14px rgba(0,0,0,.35)}
+.sub{opacity:.92;font-size:16px;margin:0 0 14px}
+.card{background:rgba(74,23,16,.96);border-radius:24px;padding:20px;margin:16px 0;box-shadow:0 18px 40px rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.7)}
+.card h2{margin:0 0 10px;font-size:20px;color:#ffd9a8}
+label{font-weight:700;font-size:15px;color:#ffe8cf}
+input,select,button{font-size:18px;padding:14px;border-radius:14px;border:2px solid #a85b2a;width:100%;margin:7px 0;background:#fff7ed;color:#33150d;outline:none}
+input:focus,select:focus{border-color:#b5651d;box-shadow:0 0 0 4px rgba(25,160,92,.18)}
+button{background:linear-gradient(135deg,#0b6b3a,#19a05c);color:#fff;border:0;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(11,107,58,.35);transition:transform .12s}
+button:active{transform:scale(.97)}
+button.alt{background:linear-gradient(135deg,#334155,#64748b);box-shadow:0 8px 20px rgba(51,65,85,.3)}
+button.warn{background:linear-gradient(135deg,#b45309,#f59e0b);box-shadow:0 8px 20px rgba(180,83,9,.3)}
+button.blue{background:linear-gradient(135deg,#1756a9,#2f8fe8);box-shadow:0 8px 20px rgba(23,86,169,.3)}
+#hasil{font-size:23px;font-weight:900;text-align:center;min-height:70px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.28);color:#fff;border:2px dashed #d9903f;border-radius:18px;padding:12px;margin-top:12px}
+.ok{color:#7ee2a8}.err{color:#b00020}.dup{color:#b45309}
+#reader{width:100%;max-width:520px;margin:12px auto;border-radius:20px;overflow:hidden}
+#reader video{border-radius:20px}
+li{font-size:17px;margin:6px 0;background:rgba(255,255,255,.12);border-left:5px solid #d9903f;border-radius:10px;padding:9px 12px;list-style:none}
+ul{padding:0;margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;overflow:hidden;border-radius:12px}
+th,td{border:1px solid #ead9c4;padding:8px;text-align:left}
+th{background:#0b6b3a;color:#fff}
+tr:nth-child(even) td{background:rgba(255,255,255,.10)}
+.foot{text-align:center;color:rgba(255,255,255,.85);font-size:13px;margin-top:18px}
+
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+.tile{background:rgba(74,23,16,.96);border-radius:22px;padding:20px 10px;text-align:center;font-weight:900;color:#7a2e1d;box-shadow:0 14px 30px rgba(0,0,0,.25);cursor:pointer;animation:naikturun 2.6s ease-in-out infinite}
+.tile:nth-child(2){animation-delay:.35s}.tile:nth-child(3){animation-delay:.7s}.tile:nth-child(4){animation-delay:1.05s}
+.tile .ico{font-size:44px;display:block;margin-bottom:6px}
+.tile:active{transform:scale(.94)}
+@keyframes naikturun{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+</style>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+</head>
+<body><div class="wrap"><div class="hero"><span class="badge">ABSENSI QR SISWA</span><h1>Scanner Absensi</h1><p class="sub">Scan ID card siswa, langsung tercatat Hadir</p></div>
+<div class="menu">
+<div class="tile" onclick="document.getElementById('pin').scrollIntoView({behavior:'smooth'})"><span class="ico">📷</span>Scan Absen</div>
+<div class="tile" onclick="location.href=location.pathname+'?mode=admin'"><span class="ico">🗂️</span>Admin & Rekap</div>
+<div class="tile" onclick="location.href=location.pathname+'?mode=kartu'"><span class="ico">🪪</span>ID Card Siswa</div>
+<div class="tile" onclick="muatSiswa()"><span class="ico">📝</span>Izin / Sakit</div>
+</div>
+<div class="card">
+  <label>PIN Guru</label>
+  <input id="pin" type="password" inputmode="numeric" placeholder="Masukkan PIN guru">
+  <button onclick="mulai()">Mulai Scan</button>
+  <label style="display:block;text-align:center;background:linear-gradient(135deg,#1756a9,#2f8fe8);color:#fff;font-weight:800;padding:14px;border-radius:14px;margin:7px 0;cursor:pointer">🖼️ Baca QR dari Gambar di HP<input id="fotoQr" type="file" accept="image/*" style="display:none" onchange="scanFoto(this)"></label>
+  <div id="reader"></div>
+  <div id="hasil">Siap scan kartu QR siswa</div>
+</div>
+<div class="card">
+  <label>Scan gagal? Ketik kode QR manual</label>
+  <input id="kodeManual" placeholder="ABS-XXXXXXXXXX">
+  <button class="alt" onclick="kirim(document.getElementById('kodeManual').value)">Catat Hadir Manual</button>
+</div>
+<div class="card">
+  <label>Tandai Izin / Sakit (sebelum jam tutup)</label>
+  <select id="pilihSiswa"><option value="">-- Muat daftar siswa dulu --</option></select>
+  <button class="alt" onclick="muatSiswa()">Muat Daftar Siswa</button>
+  <button class="warn" onclick="tandai('Izin')">Tandai Izin</button>
+  <button class="warn" onclick="tandai('Sakit')">Tandai Sakit</button>
+</div>
+<div class="card"><b>Baru saja tercatat</b><ul id="riwayat"></ul></div>
+<script>
+let scanner=null, sibuk=false, terakhir='', terakhirWaktu=0;
+const pinEl=document.getElementById('pin');
+try{pinEl.value=localStorage.getItem('pinGuru')||'';}catch(e){}
+function pin(){try{localStorage.setItem('pinGuru',pinEl.value);}catch(e){}return pinEl.value;}
+const API='https://script.google.com/macros/s/AKfycbzBpSyh6ftk2cuxhklen_Ab5dJwAaUBf74APr5IT9k1VARJcI_JK4ueewWFedAeaRNZJQ/exec';
+function api(data){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(data)}).then(r=>r.json());}
+function tampil(teks,kelas){const h=document.getElementById('hasil');h.textContent=teks;h.className=kelas||'';}
+function bunyi(ok){try{const c=new (window.AudioContext||window.webkitAudioContext)();const o=c.createOscillator();o.frequency.value=ok?880:220;o.connect(c.destination);o.start();o.stop(c.currentTime+0.15);}catch(e){}}
+function mulai(){
+  if(scanner) return;
+  scanner=new Html5Qrcode('reader');
+  scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:260}},
+    kode=>{const now=Date.now();if(sibuk||(kode===terakhir&&now-terakhirWaktu<3000))return;terakhir=kode;terakhirWaktu=now;kirim(kode);},
+    ()=>{}
+  ).catch(err=>tampil('Kamera gagal: '+err,'err'));
+}
+function kirim(kode){
+  if(!kode||sibuk)return; sibuk=true; tampil('Mencatat...','');
+  api({aksi:'hadir',pin:pin(),kode:String(kode).trim()})
+    .then(r=>{sibuk=false;if(!r.ok){bunyi(false);tampil('❌ '+r.pesan,'err');return;}bunyi(true);tampil((r.duplikat?'⚠️ ':'✅ ')+r.pesan,r.duplikat?'dup':'ok');
+      const li=document.createElement('li');li.textContent=r.jam+' — '+r.nama+' ('+r.status+')';
+      document.getElementById('riwayat').prepend(li);})
+    .catch(e=>{sibuk=false;bunyi(false);tampil('❌ '+e.message,'err');});
+}
+function scanFoto(input){
+  const file=input.files[0]; if(!file)return; tampil('Membaca foto QR...','');
+  const img=new Image();
+  img.onload=function(){
+    const skala=Math.min(1,1600/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*skala);c.height=Math.round(img.height*skala);
+    const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height);
+    const d=ctx.getImageData(0,0,c.width,c.height);
+    const hasil=jsQR(d.data,d.width,d.height);
+    if(hasil&&hasil.data){kirim(hasil.data);}else{tampil('QR tidak terbaca, foto ulang lebih dekat dan terang','err');bunyi(false);}
+  };
+  img.src=URL.createObjectURL(file);
+}
+function muatSiswa(){
+  api({aksi:'daftar',pin:pin()}).then(list=>{
+    const s=document.getElementById('pilihSiswa');s.innerHTML='<option value="">-- Pilih siswa --</option>';
+    list.forEach(x=>{const o=document.createElement('option');o.value=x.kode;o.textContent=x.nomor+'. '+x.nama+' — '+x.kelas;s.appendChild(o);});
+    tampil('Daftar siswa dimuat: '+list.length+' siswa','ok');
+  }).catch(e=>tampil('❌ '+e.message,'err'));
+}
+function tandai(status){
+  const kode=document.getElementById('pilihSiswa').value;
+  if(!kode){tampil('Pilih siswa dulu','err');return;}
+  api({aksi:'status',pin:pin(),kode:kode,status:status}).then(r=>tampil((r.ok?'✅ ':'❌ ')+r.pesan,r.ok?'ok':'err')).catch(e=>tampil('❌ '+e.message,'err'));
+}
+</script>
+<div class="foot">Dibuat oleh Herman Jufri, S.Pd.Gr</div></div>
+<canvas id="partikel" style="position:fixed;inset:0;z-index:0;pointer-events:none"></canvas>
+<div style="position:fixed;left:0;right:0;bottom:0;height:34px;z-index:1;pointer-events:none;background:linear-gradient(to top,#57c800,transparent);clip-path:polygon(0 100%,0 55%,3% 25%,6% 60%,9% 20%,12% 55%,15% 30%,18% 65%,21% 15%,24% 55%,27% 35%,30% 60%,33% 20%,36% 55%,39% 30%,42% 65%,45% 18%,48% 55%,51% 32%,54% 60%,57% 22%,60% 55%,63% 28%,66% 62%,69% 16%,72% 55%,75% 34%,78% 60%,81% 20%,84% 55%,87% 30%,90% 64%,93% 18%,96% 55%,100% 30%,100% 100%)"></div>
+<script>
+(function(){var c=document.getElementById('partikel'),x=c.getContext('2d'),W,H,P=[];
+function ukur(){W=c.width=innerWidth;H=c.height=innerHeight;}
+ukur();addEventListener('resize',ukur);
+var mx=-999,my=-999;addEventListener('pointermove',function(e){mx=e.clientX;my=e.clientY;});addEventListener('pointerdown',function(e){mx=e.clientX;my=e.clientY;for(var i=0;i<P.length;i++){var q=P[i],dx=q.x-mx,dy=q.y-my,d=Math.sqrt(dx*dx+dy*dy);if(d<240&&d>0){q.vx+=dx/d*3.2;q.vy+=dy/d*3.2;}}});addEventListener('touchmove',function(e){var t=e.touches[0];mx=t.clientX;my=t.clientY;},{passive:true});
+for(var i=0;i<70;i++)P.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,vx:(Math.random()-.5)*.45,vy:(Math.random()-.5)*.45});
+(function gambar(){x.clearRect(0,0,W,H);
+for(var i=0;i<P.length;i++){var p=P[i];p.x+=p.vx;p.y+=p.vy;p.vx*=0.985;p.vy*=0.985;if(Math.abs(p.vx)<0.25)p.vx+=(p.vx<0?-0.01:0.01);if(Math.abs(p.vy)<0.25)p.vy+=(p.vy<0?-0.01:0.01);
+var ddx=p.x-mx,ddy=p.y-my,dd=ddx*ddx+ddy*ddy;if(dd<48400&&dd>0){var f=160/Math.sqrt(dd);p.x+=ddx/Math.sqrt(dd)*f*0.35;p.y+=ddy/Math.sqrt(dd)*f*0.35;}
+if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;
+x.beginPath();x.arc(p.x,p.y,4,0,7);x.fillStyle='rgba(255,255,255,.95)';x.fill();
+for(var j=i+1;j<P.length;j++){var q=P[j],dx=p.x-q.x,dy=p.y-q.y,d=dx*dx+dy*dy;
+if(d<25600){x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.lineWidth=2.5;x.strokeStyle='rgba(255,255,255,'+(0.65-d/40000)+')';x.stroke();}}}
+requestAnimationFrame(gambar);})();})();
+</script>
+</body>
+</html>
