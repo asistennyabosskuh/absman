@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Admin Absensi QR</title>
+<style>
+*{box-sizing:border-box}body{font-family:'Segoe UI',system-ui,Arial,sans-serif;margin:0;min-height:100vh;color:#fff7ed;background:#0a4d48;padding:22px 16px 40px}
+.wrap{max-width:560px;margin:auto;position:relative;z-index:2}
+.hero{text-align:center;color:#fff;padding:18px 10px 8px}
+.badge{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);backdrop-filter:blur(6px);padding:6px 14px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:2px}
+h1{font-size:38px;margin:12px 0 4px;font-weight:900;letter-spacing:.5px;text-shadow:0 3px 14px rgba(0,0,0,.35)}
+.sub{opacity:.92;font-size:16px;margin:0 0 14px}
+.card{background:rgba(74,23,16,.96);border-radius:24px;padding:20px;margin:16px 0;box-shadow:0 18px 40px rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.7)}
+.card h2{margin:0 0 10px;font-size:20px;color:#ffd9a8}
+label{font-weight:700;font-size:15px;color:#ffe8cf}
+input,select,button{font-size:18px;padding:14px;border-radius:14px;border:2px solid #a85b2a;width:100%;margin:7px 0;background:#fff7ed;color:#33150d;outline:none}
+input:focus,select:focus{border-color:#b5651d;box-shadow:0 0 0 4px rgba(25,160,92,.18)}
+button{background:linear-gradient(135deg,#0b6b3a,#19a05c);color:#fff;border:0;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(11,107,58,.35);transition:transform .12s}
+button:active{transform:scale(.97)}
+button.alt{background:linear-gradient(135deg,#334155,#64748b);box-shadow:0 8px 20px rgba(51,65,85,.3)}
+button.warn{background:linear-gradient(135deg,#b45309,#f59e0b);box-shadow:0 8px 20px rgba(180,83,9,.3)}
+button.blue{background:linear-gradient(135deg,#1756a9,#2f8fe8);box-shadow:0 8px 20px rgba(23,86,169,.3)}
+#hasil{font-size:23px;font-weight:900;text-align:center;min-height:70px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.28);color:#fff;border:2px dashed #d9903f;border-radius:18px;padding:12px;margin-top:12px}
+.ok{color:#7ee2a8}.err{color:#b00020}.dup{color:#b45309}
+#reader{width:100%;max-width:520px;margin:12px auto;border-radius:20px;overflow:hidden}
+#reader video{border-radius:20px}
+li{font-size:17px;margin:6px 0;background:rgba(255,255,255,.12);border-left:5px solid #d9903f;border-radius:10px;padding:9px 12px;list-style:none}
+ul{padding:0;margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;overflow:hidden;border-radius:12px}
+th,td{border:1px solid #ead9c4;padding:8px;text-align:left}
+th{background:#0b6b3a;color:#fff}
+tr:nth-child(even) td{background:rgba(255,255,255,.10)}
+.foot{text-align:center;color:rgba(255,255,255,.85);font-size:13px;margin-top:18px}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const API='https://script.google.com/macros/s/AKfycbzBpSyh6ftk2cuxhklen_Ab5dJwAaUBf74APr5IT9k1VARJcI_JK4ueewWFedAeaRNZJQ/exec';
+function api(d){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(d)}).then(r=>r.json()).then(j=>{if(j&&j.ok===false)throw new Error(j.pesan||'Gagal');return j;});}
+</script>
+</head>
+<body><div class="wrap"><div class="hero"><span class="badge">ABSENSI QR SISWA</span><h1>Admin Absensi QR</h1><p class="sub">Template, export, import & rekap kehadiran</p></div>
+
+<div class="card">
+  <label>PIN Guru</label>
+  <input id="pin" type="password" inputmode="numeric" placeholder="Masukkan PIN guru">
+  <div id="hasil"></div>
+</div>
+
+<div class="card">
+  <b>Template &amp; Export Excel</b>
+  <button class="blue" onclick="unduhTemplate()">⬇ Download Template Excel Nama Murid</button>
+  <button onclick="exportSiswa()">⬇ Export Nama Murid (.xlsx)</button>
+  <button class="alt" onclick="exportAbsensi()">⬇ Export Absensi (.xlsx)</button>
+</div>
+
+<div class="card">
+  <b>Rekap Kehadiran per Murid</b>
+  <p>Pilih bulan untuk rekap bulanan, atau kosongkan untuk rekap semua catatan. Isinya per murid: Hadir, Izin, Sakit, Alfa, total hari tercatat, dan % Hadir.</p>
+  <input id="bulan" type="month">
+  <button class="blue" onclick="lihatRekap()">Lihat Rekap per Murid</button>
+  <button onclick="exportRekap()">⬇ Export Rekap per Murid (.xlsx)</button>
+  <div id="tabelRekap"></div>
+  <button class="blue" onclick="lihatRekapKelas()">Lihat Rekap per Kelas</button>
+  <button onclick="exportRekapKelas()">⬇ Export Rekap per Kelas (.xlsx)</button>
+  <div id="tabelRekapKelas"></div>
+</div>
+
+<div class="card">
+  <b>Import Nama Murid dari Excel</b>
+  <p>Pakai template di atas. Kolom: Kode QR (boleh kosong), Nama Siswa, Kelas, Nomor Absen, Aktif.</p>
+  <input id="file" type="file" accept=".xlsx,.xls,.csv">
+  <label><input id="ganti" type="checkbox" style="width:auto"> Ganti semua daftar murid lama (catatan absensi tetap aman)</label>
+  <button onclick="importExcel()">⬆ Import Excel</button>
+</div>
+
+<div class="card">
+  <b>Daftar Murid Saat Ini</b>
+  <button class="alt" onclick="muat()">Muat Daftar Murid</button>
+  <div id="tabel"></div>
+</div>
+
+<script>
+const pinEl=document.getElementById('pin');
+try{pinEl.value=localStorage.getItem('pinGuru')||'';}catch(e){}
+function pin(){try{localStorage.setItem('pinGuru',pinEl.value);}catch(e){}return pinEl.value;}
+function tampil(t,ok){const h=document.getElementById('hasil');h.textContent=t;h.className=ok?'ok':'err';}
+function gagal(e){tampil('❌ '+e.message,false);}
+
+function unduhTemplate(){
+  const contoh=[
+    {'Kode QR':'ABS-TEST001','Nama Siswa':'Andi Contoh','Kelas':'Kelas Contoh','Nomor Absen':1,'Aktif':'Ya'},
+    {'Kode QR':'ABS-TEST002','Nama Siswa':'Budi Contoh','Kelas':'Kelas Contoh','Nomor Absen':2,'Aktif':'Ya'},
+    {'Kode QR':'','Nama Siswa':'','Kelas':'','Nomor Absen':'','Aktif':'Ya'}
+  ];
+  const petunjuk=[
+    ['TEMPLATE EXCEL NAMA MURID — ABSENSI QR'],
+    ['Isi sheet Siswa: Nama Siswa, Kelas, Nomor Absen. Kode QR boleh kosong, dibuatkan otomatis saat impor.'],
+    ['Aktif = Ya ikut absensi. Aktif = Tidak untuk murid yang sudah pindah/keluar.'],
+    ['Baris contoh ganti dengan nama murid asli. Jangan ubah nama kolom baris pertama.']
+  ];
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.json_to_sheet(contoh,{header:['Kode QR','Nama Siswa','Kelas','Nomor Absen','Aktif']});
+  ws['!cols']=[{wch:20},{wch:34},{wch:20},{wch:16},{wch:12}];
+  XLSX.utils.book_append_sheet(wb,ws,'Siswa');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(petunjuk),'Petunjuk');
+  XLSX.writeFile(wb,'Template-Excel-Nama-Murid.xlsx');
+  tampil('✅ Template Excel terunduh.',true);
+}
+
+function exportSiswa(){
+  api({aksi:'semua',pin:pin()}).then(rows=>{
+    if(!rows.length){tampil('Belum ada nama murid.',false);return;}
+    const ws=XLSX.utils.json_to_sheet(rows,{header:['Kode QR','Nama Siswa','Kelas','Nomor Absen','Aktif']});
+    ws['!cols']=[{wch:20},{wch:34},{wch:20},{wch:16},{wch:12}];
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Siswa');
+    XLSX.writeFile(wb,'Export-Nama-Murid.xlsx');
+    tampil('✅ '+rows.length+' nama murid terexport ke Excel.',true);
+  }).catch(gagal);
+}
+
+function exportAbsensi(){
+  api({aksi:'absensi',pin:pin()}).then(rows=>{
+    if(!rows.length){tampil('Belum ada catatan absensi.',false);return;}
+    const ws=XLSX.utils.json_to_sheet(rows,{header:['Tanggal','Jam','Kode QR','Nama Siswa','Kelas','Nomor Absen','Keterangan','Sumber']});
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Absensi');
+    XLSX.writeFile(wb,'Export-Absensi.xlsx');
+    tampil('✅ '+rows.length+' catatan absensi terexport ke Excel.',true);
+  }).catch(gagal);
+}
+
+
+function tambahTandaTangan(ws,jumlahKolom){
+  const tgl=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+  const kosong=Array(jumlahKolom).fill('');
+  const kanan=Array(jumlahKolom).fill(''); kanan[jumlahKolom-3]='...................., '+tgl;
+  const baris1=Array(jumlahKolom).fill(''); baris1[0]='Mengetahui,'; baris1[jumlahKolom-3]='Wali Kelas,';
+  const baris2=Array(jumlahKolom).fill(''); baris2[0]='Kepala Sekolah';
+  const nama=Array(jumlahKolom).fill(''); nama[0]='(........................................)'; nama[jumlahKolom-3]='(........................................)';
+  const nip=Array(jumlahKolom).fill(''); nip[0]='NIP. ........................'; nip[jumlahKolom-3]='NIP. ........................';
+  XLSX.utils.sheet_add_aoa(ws,[kosong,kosong,kanan,baris1,baris2,kosong,kosong,kosong,nama,nip],{origin:-1});
+}
+
+const KOLOM_REKAP=['Kode QR','Nama Siswa','Kelas','Nomor Absen','Hadir','Izin','Sakit','Alfa','Total Hari Tercatat','% Hadir'];
+function ambilRekap(cb){
+  api({aksi:'rekap',pin:pin(),bulan:document.getElementById('bulan').value}).then(cb).catch(gagal);
+}
+function lihatRekap(){
+  ambilRekap(rows=>{
+    let html='<table><tr><th>Nama Siswa</th><th>Kelas</th><th>No</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Alfa</th><th>Total</th><th>% Hadir</th></tr>';
+    rows.forEach(r=>{html+='<tr><td>'+r['Nama Siswa']+'</td><td>'+r['Kelas']+'</td><td>'+r['Nomor Absen']+'</td><td>'+r['Hadir']+'</td><td>'+r['Izin']+'</td><td>'+r['Sakit']+'</td><td>'+r['Alfa']+'</td><td>'+r['Total Hari Tercatat']+'</td><td>'+r['% Hadir']+'%</td></tr>';});
+    document.getElementById('tabelRekap').innerHTML=html+'</table>';
+    tampil('✅ Rekap '+rows.length+' murid.',true);
+  });
+}
+function exportRekap(){
+  ambilRekap(rows=>{
+    const ws=XLSX.utils.json_to_sheet(rows,{header:KOLOM_REKAP});
+    ws['!cols']=[{wch:20},{wch:34},{wch:20},{wch:14},{wch:10},{wch:10},{wch:10},{wch:10},{wch:18},{wch:12}];
+    const wb=XLSX.utils.book_new();tambahTandaTangan(ws,KOLOM_REKAP.length);XLSX.utils.book_append_sheet(wb,ws,'Rekap');
+    const bulan=document.getElementById('bulan').value;
+    XLSX.writeFile(wb,'Rekap-Absensi'+(bulan?'-'+bulan:'-Semua')+'.xlsx');
+    tampil('✅ Rekap terexport ke Excel.',true);
+  });
+}
+
+const KOLOM_REKAP_KELAS=['Kelas','Jumlah Murid','Hadir','Izin','Sakit','Alfa','Total Catatan','% Hadir'];
+function ambilRekapKelas(cb){
+  api({aksi:'rekapkelas',pin:pin(),bulan:document.getElementById('bulan').value}).then(cb).catch(gagal);
+}
+function lihatRekapKelas(){
+  ambilRekapKelas(rows=>{
+    let html='<table><tr><th>Kelas</th><th>Jumlah Murid</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Alfa</th><th>Total Catatan</th><th>% Hadir</th></tr>';
+    rows.forEach(r=>{html+='<tr><td>'+r['Kelas']+'</td><td>'+r['Jumlah Murid']+'</td><td>'+r['Hadir']+'</td><td>'+r['Izin']+'</td><td>'+r['Sakit']+'</td><td>'+r['Alfa']+'</td><td>'+r['Total Catatan']+'</td><td>'+r['% Hadir']+'%</td></tr>';});
+    document.getElementById('tabelRekapKelas').innerHTML=html+'</table>';
+    tampil('✅ Rekap '+rows.length+' kelas.',true);
+  });
+}
+function exportRekapKelas(){
+  ambilRekapKelas(rows=>{
+    const ws=XLSX.utils.json_to_sheet(rows,{header:KOLOM_REKAP_KELAS});
+    ws['!cols']=[{wch:24},{wch:16},{wch:10},{wch:10},{wch:10},{wch:10},{wch:16},{wch:12}];
+    const wb=XLSX.utils.book_new();tambahTandaTangan(ws,KOLOM_REKAP_KELAS.length);XLSX.utils.book_append_sheet(wb,ws,'Rekap per Kelas');
+    const bulan=document.getElementById('bulan').value;
+    XLSX.writeFile(wb,'Rekap-Absensi-per-Kelas'+(bulan?'-'+bulan:'-Semua')+'.xlsx');
+    tampil('✅ Rekap per kelas terexport ke Excel.',true);
+  });
+}
+
+function importExcel(){
+  const f=document.getElementById('file').files[0];
+  if(!f){tampil('Pilih file Excel dulu.',false);return;}
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames.indexOf('Siswa')>=0?'Siswa':wb.SheetNames[0]];
+      const raw=XLSX.utils.sheet_to_json(ws,{defval:''});
+      const rows=raw.map(r=>({
+        kode:r['Kode QR']||r['Kode']||'',
+        nama:r['Nama Siswa']||r['Nama Murid']||r['Nama']||'',
+        kelas:r['Kelas']||'',
+        nomor:r['Nomor Absen']!==undefined?r['Nomor Absen']:(r['No Absen']||''),
+        aktif:r['Aktif']||'Ya'
+      })).filter(r=>String(r.nama).trim());
+      if(!rows.length){tampil('Tidak ada nama murid di file itu. Cek kolom Nama Siswa.',false);return;}
+      tampil('Mengimpor '+rows.length+' murid...',true);
+      api({aksi:'import',pin:pin(),rows:rows,ganti:document.getElementById('ganti').checked}).then(res=>{tampil('✅ '+res.pesan,true);muat();}).catch(gagal);
+    }catch(err){tampil('❌ File tidak terbaca: '+err.message,false);}
+  };
+  reader.readAsArrayBuffer(f);
+}
+
+function muat(){
+  api({aksi:'semua',pin:pin()}).then(rows=>{
+    let html='<table><tr><th>Kode QR</th><th>Nama Siswa</th><th>Kelas</th><th>No</th><th>Aktif</th></tr>';
+    rows.forEach(r=>{html+='<tr><td>'+r['Kode QR']+'</td><td>'+r['Nama Siswa']+'</td><td>'+r['Kelas']+'</td><td>'+r['Nomor Absen']+'</td><td>'+r['Aktif']+'</td></tr>';});
+    document.getElementById('tabel').innerHTML=html+'</table>';
+    tampil('✅ '+rows.length+' murid.',true);
+  }).catch(gagal);
+}
+</script>
+<div class="foot">Dibuat oleh Herman Jufri, S.Pd.Gr</div></div>
+<canvas id="partikel" style="position:fixed;inset:0;z-index:0;pointer-events:none"></canvas>
+<div style="position:fixed;left:0;right:0;bottom:0;height:34px;z-index:1;pointer-events:none;background:linear-gradient(to top,#57c800,transparent);clip-path:polygon(0 100%,0 55%,3% 25%,6% 60%,9% 20%,12% 55%,15% 30%,18% 65%,21% 15%,24% 55%,27% 35%,30% 60%,33% 20%,36% 55%,39% 30%,42% 65%,45% 18%,48% 55%,51% 32%,54% 60%,57% 22%,60% 55%,63% 28%,66% 62%,69% 16%,72% 55%,75% 34%,78% 60%,81% 20%,84% 55%,87% 30%,90% 64%,93% 18%,96% 55%,100% 30%,100% 100%)"></div>
+<script>
+(function(){var c=document.getElementById('partikel'),x=c.getContext('2d'),W,H,P=[];
+function ukur(){W=c.width=innerWidth;H=c.height=innerHeight;}
+ukur();addEventListener('resize',ukur);
+for(var i=0;i<70;i++)P.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,vx:(Math.random()-.5)*.45,vy:(Math.random()-.5)*.45});
+(function gambar(){x.clearRect(0,0,W,H);
+for(var i=0;i<P.length;i++){var p=P[i];p.x+=p.vx;p.y+=p.vy;p.vx*=0.985;p.vy*=0.985;if(Math.abs(p.vx)<0.25)p.vx+=(p.vx<0?-0.01:0.01);if(Math.abs(p.vy)<0.25)p.vy+=(p.vy<0?-0.01:0.01);
+if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;
+x.beginPath();x.arc(p.x,p.y,4,0,7);x.fillStyle='rgba(255,255,255,.95)';x.fill();
+for(var j=i+1;j<P.length;j++){var q=P[j],dx=p.x-q.x,dy=p.y-q.y,d=dx*dx+dy*dy;
+if(d<25600){x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.lineWidth=2.5;x.strokeStyle='rgba(255,255,255,'+(0.65-d/40000)+')';x.stroke();}}}
+requestAnimationFrame(gambar);})();})();
+</script>
+</body>
+</html>
