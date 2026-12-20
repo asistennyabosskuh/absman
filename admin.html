@@ -58,9 +58,11 @@ function api(d){return fetch(API,{method:'POST',headers:{'Content-Type':'text/pl
   <input id="bulan" type="month">
   <button class="blue" onclick="lihatRekap()">Lihat Rekap per Murid</button>
   <button onclick="exportRekap()">⬇ Export Rekap per Murid (.xlsx)</button>
+  <button class="warn" onclick="cetakRekap()">🖨️ Download PDF / Print Rekap per Murid</button>
   <div id="tabelRekap"></div>
   <button class="blue" onclick="lihatRekapKelas()">Lihat Rekap per Kelas</button>
   <button onclick="exportRekapKelas()">⬇ Export Rekap per Kelas (.xlsx)</button>
+  <button class="warn" onclick="cetakRekapKelas()">🖨️ Download PDF / Print Rekap per Kelas</button>
   <div id="tabelRekapKelas"></div>
 </div>
 
@@ -184,6 +186,22 @@ function exportRekapKelas(){
     tampil('✅ Rekap per kelas terexport ke Excel.',true);
   });
 }
+
+
+function cetakPdf(judul,kolom,rows){
+  const bulan=document.getElementById('bulan').value;
+  const tgl=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+  let h='<html><head><title>'+judul+'</title><style>body{font-family:Arial,sans-serif;color:#000}h2{text-align:center;margin:0}h3{text-align:center;margin:4px 0 14px;font-weight:normal}table{border-collapse:collapse;width:100%;font-size:11px}th,td{border:1px solid #333;padding:4px 6px;text-align:left}th{background:#ddd}.ttd{display:flex;justify-content:space-between;margin-top:36px;font-size:12px}.ttd div{width:40%}.ruang{height:64px}@media print{button{display:none}}</style></head><body>';
+  h+='<h2>'+judul+'</h2><h3>'+(bulan?'Bulan '+bulan:'Semua Catatan')+'</h3><table><tr>'+kolom.map(k=>'<th>'+k+'</th>').join('')+'</tr>';
+  rows.forEach(r=>{h+='<tr>'+kolom.map(k=>'<td>'+(r[k]!==undefined?r[k]:'')+(k==='% Hadir'?'%':'')+'</td>').join('')+'</tr>';});
+  h+='</table><div class="ttd"><div>Mengetahui,<br>Kepala Sekolah<div class="ruang"></div>(........................................)<br>NIP. ........................</div>';
+  h+='<div>...................., '+tgl+'<br>Wali Kelas,<div class="ruang"></div>(........................................)<br>NIP. ........................</div></div>';
+  h+='<scr'+'ipt>window.onload=function(){window.print();}</scr'+'ipt></body></html>';
+  const w=window.open('','_blank');w.document.write(h);w.document.close();
+  tampil('✅ Rekap PDF siap. Di layar print pilih Simpan sebagai PDF atau printer.',true);
+}
+function cetakRekap(){ambilRekap(rows=>cetakPdf('Rekap Absensi per Murid',KOLOM_REKAP,rows));}
+function cetakRekapKelas(){ambilRekapKelas(rows=>cetakPdf('Rekap Absensi per Kelas',KOLOM_REKAP_KELAS,rows));}
 
 function importExcel(){
   const f=document.getElementById('file').files[0];
