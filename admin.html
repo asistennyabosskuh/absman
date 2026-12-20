@@ -188,7 +188,7 @@ function exportRekapKelas(){
 }
 
 
-function cetakPdf(judul,kolom,rows){
+function cetakPdf(judul,kolom,rows,w){
   const bulan=document.getElementById('bulan').value;
   const tgl=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
   let h='<html><head><title>'+judul+'</title><style>body{font-family:Arial,sans-serif;color:#000}h2{text-align:center;margin:0}h3{text-align:center;margin:4px 0 14px;font-weight:normal}table{border-collapse:collapse;width:100%;font-size:11px}th,td{border:1px solid #333;padding:4px 6px;text-align:left}th{background:#ddd}.ttd{display:flex;justify-content:space-between;margin-top:36px;font-size:12px}.ttd div{width:40%}.ruang{height:64px}@media print{button{display:none}}</style></head><body>';
@@ -197,11 +197,11 @@ function cetakPdf(judul,kolom,rows){
   h+='</table><div class="ttd"><div>Mengetahui,<br>Kepala Sekolah<div class="ruang"></div>(........................................)<br>NIP. ........................</div>';
   h+='<div>...................., '+tgl+'<br>Wali Kelas,<div class="ruang"></div>(........................................)<br>NIP. ........................</div></div>';
   h+='<scr'+'ipt>window.onload=function(){window.print();}</scr'+'ipt></body></html>';
-  const w=window.open('','_blank');w.document.write(h);w.document.close();
+  if(!w)w=window.open('','_blank');w.document.write(h);w.document.close();
   tampil('✅ Rekap PDF siap. Di layar print pilih Simpan sebagai PDF atau printer.',true);
 }
-function cetakRekap(){ambilRekap(rows=>cetakPdf('Rekap Absensi per Murid',KOLOM_REKAP,rows));}
-function cetakRekapKelas(){ambilRekapKelas(rows=>cetakPdf('Rekap Absensi per Kelas',KOLOM_REKAP_KELAS,rows));}
+function cetakRekap(){const w=window.open('','_blank');w.document.write('Memuat rekap...');ambilRekap(rows=>cetakPdf('Rekap Absensi per Murid',KOLOM_REKAP,rows,w));}
+function cetakRekapKelas(){const w=window.open('','_blank');w.document.write('Memuat rekap...');ambilRekapKelas(rows=>cetakPdf('Rekap Absensi per Kelas',KOLOM_REKAP_KELAS,rows,w));}
 
 function importExcel(){
   const f=document.getElementById('file').files[0];
